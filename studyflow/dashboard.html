@@ -1,0 +1,112 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>StudyFlow – Dashboard</title>
+  <link rel="stylesheet" href="shared.css">
+</head>
+<body>
+
+<!-- NAV -->
+<nav>
+  <a class="logo" href="dashboard.html">
+    <div class="logo-icon">✦</div> StudyFlow
+  </a>
+  <ul class="nav-links">
+    <li><a href="dashboard.html"  class="active">📊 Dashboard</a></li>
+    <li><a href="subjects.html">📖 Subjects</a></li>
+    <li><a href="tasks.html">☑️ Tasks</a></li>
+    <li><a href="timer.html">⏱ Focus Timer</a></li>
+    <li><a href="analytics.html">📈 Analytics</a></li>
+  </ul>
+  <div class="nav-right">
+    <button class="btn-moon" onclick="toggleDark()">🌙</button>
+  </div>
+</nav>
+
+<!-- CONTENT -->
+<div class="page">
+  <div class="date-label" id="today-date"></div>
+  <h1 class="welcome-title">Welcome back, <span style="color:var(--purple)">Student</span> 👋</h1>
+  <a href="tasks.html" class="btn-primary">Plan today →</a>
+
+  <div class="stat-grid">
+    <div class="stat-card">
+      <div class="stat-icon icon-purple">☑️</div>
+      <div class="stat-number" id="dash-tasks">0/0</div>
+      <div class="stat-label">Today's tasks</div>
+    </div>
+    <div class="stat-card">
+      <div class="stat-icon icon-green">⏱</div>
+      <div class="stat-number" id="dash-focus">0m</div>
+      <div class="stat-label">Today's focus</div>
+    </div>
+    <div class="stat-card">
+      <div class="stat-icon icon-orange">🔥</div>
+      <div class="stat-number" id="dash-week">0.0h</div>
+      <div class="stat-label">This week</div>
+    </div>
+    <div class="stat-card">
+      <div class="stat-icon icon-purple2">📖</div>
+      <div class="stat-number" id="dash-subjects">0</div>
+      <div class="stat-label">Subjects</div>
+    </div>
+  </div>
+
+  <!-- Quote -->
+  <div style="background:linear-gradient(135deg,var(--purple) 0%,#9B6BFF 100%);border-radius:var(--card-radius);padding:28px 24px;color:#fff;position:relative;overflow:hidden;">
+    <div style="font-size:0.75rem;letter-spacing:2px;font-weight:700;opacity:0.8;margin-bottom:12px;">QUOTE OF THE DAY</div>
+    <div style="font-size:1.1rem;font-weight:700;line-height:1.5;margin-bottom:12px;">"Discipline is the bridge between goals and accomplishment."</div>
+    <div style="font-size:0.88rem;opacity:0.8;">— Jim Rohn</div>
+    <div style="position:absolute;right:20px;top:50%;transform:translateY(-50%);font-size:8rem;opacity:0.12;font-family:Georgia,serif;line-height:1;">❝</div>
+  </div>
+</div>
+
+<!-- MOBILE NAV -->
+<div class="mobile-nav">
+  <a class="mobile-nav-btn active" href="dashboard.html"><span class="icon">📊</span>Dashboard</a>
+  <a class="mobile-nav-btn" href="subjects.html"><span class="icon">📖</span>Subjects</a>
+  <a class="mobile-nav-btn" href="tasks.html"><span class="icon">☑️</span>Tasks</a>
+  <a class="mobile-nav-btn" href="timer.html"><span class="icon">⏱</span>Timer</a>
+  <a class="mobile-nav-btn" href="analytics.html"><span class="icon">📈</span>Analytics</a>
+</div>
+
+<div class="toast" id="toast"></div>
+
+<style>
+  .welcome-title { font-size:2rem; font-weight:900; line-height:1.2; margin-bottom:20px; }
+</style>
+
+<script src="shared.js"></script>
+<script>
+  setupDate('today-date');
+
+  const today = todayStr();
+  const tasks    = state.tasks;
+  const sessions = state.sessions;
+  const subjects = state.subjects;
+
+  // today tasks
+  const todayTasks     = tasks.filter(t => t.dueDate === today);
+  const doneTodayTasks = todayTasks.filter(t => t.done);
+  document.getElementById('dash-tasks').textContent = `${doneTodayTasks.length}/${todayTasks.length}`;
+
+  // today focus
+  const todaySec = sessions.filter(s => s.date === today).reduce((a, s) => a + s.seconds, 0);
+  document.getElementById('dash-focus').textContent = todaySec < 3600
+    ? `${Math.round(todaySec / 60)}m`
+    : `${(todaySec / 3600).toFixed(1)}h`;
+
+  // week
+  const weekAgo  = new Date(); weekAgo.setDate(weekAgo.getDate() - 7);
+  const weekSec  = sessions.filter(s => new Date(s.date) >= weekAgo).reduce((a, s) => a + s.seconds, 0);
+  document.getElementById('dash-week').textContent     = `${(weekSec / 3600).toFixed(1)}h`;
+  document.getElementById('dash-subjects').textContent = subjects.length;
+
+  function toggleDark() {
+    document.body.style.background = document.body.style.background === 'rgb(18,18,30)' ? '' : '#12121E';
+  }
+</script>
+</body>
+</html>

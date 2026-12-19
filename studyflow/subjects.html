@@ -1,0 +1,136 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>StudyFlow – Subjects</title>
+  <link rel="stylesheet" href="shared.css">
+  <style>
+    .subject-card {
+      background: var(--white);
+      border-radius: var(--card-radius);
+      padding: 20px;
+      box-shadow: 0 2px 12px rgba(124,92,252,0.06);
+      margin-bottom: 14px;
+      border-top: 4px solid var(--purple);
+      transition: transform 0.15s;
+    }
+    .subject-card:hover { transform: translateY(-2px); }
+
+    .subject-header { display: flex; align-items: center; gap: 14px; margin-bottom: 14px; }
+
+    .subject-icon {
+      width: 44px; height: 44px;
+      background: var(--purple-light);
+      border-radius: 12px;
+      display: flex; align-items: center; justify-content: center;
+      color: var(--purple);
+      font-size: 1.2rem;
+    }
+
+    .subject-info h3 { font-size: 1.05rem; font-weight: 800; }
+    .subject-info p  { font-size: 0.82rem; color: var(--muted); font-weight: 600; }
+
+    .empty { color:var(--muted); font-size:0.92rem; font-weight:600; text-align:center; padding:40px 0; }
+  </style>
+</head>
+<body>
+
+<nav>
+  <a class="logo" href="dashboard.html"><div class="logo-icon">✦</div> StudyFlow</a>
+  <ul class="nav-links">
+    <li><a href="dashboard.html">📊 Dashboard</a></li>
+    <li><a href="subjects.html" class="active">📖 Subjects</a></li>
+    <li><a href="tasks.html">☑️ Tasks</a></li>
+    <li><a href="timer.html">⏱ Focus Timer</a></li>
+    <li><a href="analytics.html">📈 Analytics</a></li>
+  </ul>
+  <div class="nav-right"><button class="btn-moon" onclick="toggleDark()">🌙</button></div>
+</nav>
+
+<div class="page">
+  <h1 class="page-title">Subjects</h1>
+  <p class="page-sub">Organize your courses with weekly hour goals.</p>
+  <button class="btn-outline" onclick="openModal('subject')">+ Add subject</button>
+  <div id="subjects-list"></div>
+</div>
+
+<div class="mobile-nav">
+  <a class="mobile-nav-btn" href="dashboard.html"><span class="icon">📊</span>Dashboard</a>
+  <a class="mobile-nav-btn active" href="subjects.html"><span class="icon">📖</span>Subjects</a>
+  <a class="mobile-nav-btn" href="tasks.html"><span class="icon">☑️</span>Tasks</a>
+  <a class="mobile-nav-btn" href="timer.html"><span class="icon">⏱</span>Timer</a>
+  <a class="mobile-nav-btn" href="analytics.html"><span class="icon">📈</span>Analytics</a>
+</div>
+
+<!-- ADD SUBJECT MODAL -->
+<div class="modal-overlay" id="modal-subject">
+  <div class="modal">
+    <h2>Add Subject</h2>
+    <div class="form-group">
+      <label>Subject name</label>
+      <input type="text" id="sub-name" placeholder="e.g. Artificial Intelligence">
+    </div>
+    <div class="form-group">
+      <label>Weekly goal (hours)</label>
+      <input type="number" id="sub-hours" placeholder="e.g. 2" min="1" max="40">
+    </div>
+    <div class="modal-actions">
+      <button class="btn-cancel" onclick="closeModal('subject')">Cancel</button>
+      <button class="btn-save"   onclick="addSubject()">Add Subject</button>
+    </div>
+  </div>
+</div>
+
+<div class="toast" id="toast"></div>
+
+<script src="shared.js"></script>
+<script>
+  function renderSubjects() {
+    const subjects = state.subjects;
+    const list = document.getElementById('subjects-list');
+    if (!subjects.length) {
+      list.innerHTML = '<p class="empty">No subjects yet. Add your first one!</p>';
+      return;
+    }
+    list.innerHTML = subjects.map(s => {
+      const studied = (s.studiedSeconds || 0) / 3600;
+      const goal    = s.weeklyGoal;
+      const pct     = Math.min(100, Math.round((studied / goal) * 100));
+      return `
+      <div class="subject-card">
+        <div class="subject-header">
+          <div class="subject-icon">📖</div>
+          <div class="subject-info">
+            <h3>${s.name}</h3>
+            <p>${s.weeklyGoal}h / week goal</p>
+          </div>
+        </div>
+        <div class="progress-row"><span>Progress</span><span>${studied.toFixed(1)}h / ${goal}h</span></div>
+        <div class="progress-bar-bg"><div class="progress-bar-fill" style="width:${pct}%"></div></div>
+      </div>`;
+    }).join('');
+  }
+
+  function addSubject() {
+    const name  = document.getElementById('sub-name').value.trim();
+    const hours = parseInt(document.getElementById('sub-hours').value) || 2;
+    if (!name) return showToast('Please enter a subject name');
+    const subjects = state.subjects;
+    subjects.push({ id: Date.now(), name, weeklyGoal: hours, studiedSeconds: 0 });
+    saveSubjects(subjects);
+    closeModal('subject');
+    document.getElementById('sub-name').value  = '';
+    document.getElementById('sub-hours').value = '';
+    renderSubjects();
+    showToast('Subject added!');
+  }
+
+  function toggleDark() {
+    document.body.style.background = document.body.style.background === 'rgb(18,18,30)' ? '' : '#12121E';
+  }
+
+  renderSubjects();
+</script>
+</body>
+</html>

@@ -1,0 +1,193 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>StudyFlow – Tasks</title>
+  <link rel="stylesheet" href="shared.css">
+  <style>
+    .filter-tabs { display: flex; gap: 8px; margin-bottom: 20px; flex-wrap: wrap; }
+
+    .tab-btn {
+      padding: 8px 18px;
+      border-radius: 10px;
+      border: none;
+      font-size: 0.88rem;
+      font-weight: 700;
+      cursor: pointer;
+      background: var(--white);
+      color: var(--muted);
+      transition: all 0.2s;
+      font-family: 'Nunito', sans-serif;
+    }
+    .tab-btn.active { background: var(--text); color: #fff; }
+    .tab-btn:hover:not(.active) { background: var(--purple-light); color: var(--purple); }
+
+    .task-card {
+      background: var(--white);
+      border-radius: var(--card-radius);
+      padding: 18px 20px;
+      display: flex;
+      align-items: center;
+      gap: 14px;
+      box-shadow: 0 2px 12px rgba(124,92,252,0.06);
+      margin-bottom: 12px;
+      transition: transform 0.15s;
+    }
+    .task-card:hover { transform: translateY(-1px); }
+
+    .task-check {
+      width: 22px; height: 22px;
+      border: 2px solid #D1D5DB;
+      border-radius: 6px;
+      cursor: pointer;
+      display: flex; align-items: center; justify-content: center;
+      flex-shrink: 0;
+      transition: all 0.2s;
+    }
+    .task-check.done { background: var(--green); border-color: var(--green); color: #fff; }
+
+    .task-info { flex: 1; }
+    .task-name { font-size: 1rem; font-weight: 700; margin-bottom: 4px; }
+    .task-name.done { text-decoration: line-through; color: var(--muted); }
+    .task-meta { display: flex; align-items: center; gap: 10px; font-size: 0.8rem; color: var(--muted); font-weight: 600; }
+
+    .empty { color:var(--muted); font-size:0.92rem; font-weight:600; text-align:center; padding:40px 0; }
+  </style>
+</head>
+<body>
+
+<nav>
+  <a class="logo" href="dashboard.html"><div class="logo-icon">✦</div> StudyFlow</a>
+  <ul class="nav-links">
+    <li><a href="dashboard.html">📊 Dashboard</a></li>
+    <li><a href="subjects.html">📖 Subjects</a></li>
+    <li><a href="tasks.html" class="active">☑️ Tasks</a></li>
+    <li><a href="timer.html">⏱ Focus Timer</a></li>
+    <li><a href="analytics.html">📈 Analytics</a></li>
+  </ul>
+  <div class="nav-right"><button class="btn-moon" onclick="toggleDark()">🌙</button></div>
+</nav>
+
+<div class="page">
+  <h1 class="page-title">Task Planner</h1>
+  <p class="page-sub">Plan, prioritize and conquer your to-dos.</p>
+  <button class="btn-outline" onclick="openModal('task')">+ New task</button>
+
+  <div class="filter-tabs">
+    <button class="tab-btn active" id="tab-all"     onclick="filterTasks('all',this)">All</button>
+    <button class="tab-btn"        id="tab-today"   onclick="filterTasks('today',this)">Today</button>
+    <button class="tab-btn"        id="tab-pending" onclick="filterTasks('pending',this)">Pending</button>
+    <button class="tab-btn"        id="tab-done"    onclick="filterTasks('done',this)">Done</button>
+  </div>
+
+  <div id="tasks-list"></div>
+</div>
+
+<div class="mobile-nav">
+  <a class="mobile-nav-btn" href="dashboard.html"><span class="icon">📊</span>Dashboard</a>
+  <a class="mobile-nav-btn" href="subjects.html"><span class="icon">📖</span>Subjects</a>
+  <a class="mobile-nav-btn active" href="tasks.html"><span class="icon">☑️</span>Tasks</a>
+  <a class="mobile-nav-btn" href="timer.html"><span class="icon">⏱</span>Timer</a>
+  <a class="mobile-nav-btn" href="analytics.html"><span class="icon">📈</span>Analytics</a>
+</div>
+
+<!-- NEW TASK MODAL -->
+<div class="modal-overlay" id="modal-task">
+  <div class="modal">
+    <h2>New Task</h2>
+    <div class="form-group">
+      <label>Task name</label>
+      <input type="text" id="task-name-input" placeholder="e.g. Read chapter 3">
+    </div>
+    <div class="form-group">
+      <label>Due date</label>
+      <input type="date" id="task-date-input">
+    </div>
+    <div class="form-group">
+      <label>Subject</label>
+      <select id="task-subject-select"></select>
+    </div>
+    <div class="modal-actions">
+      <button class="btn-cancel" onclick="closeModal('task')">Cancel</button>
+      <button class="btn-save"   onclick="addTask()">Add Task</button>
+    </div>
+  </div>
+</div>
+
+<div class="toast" id="toast"></div>
+
+<script src="shared.js"></script>
+<script>
+  let currentFilter = 'all';
+
+  function renderTasks() {
+    const today = todayStr();
+    let tasks = state.tasks;
+    if (currentFilter === 'today')   tasks = tasks.filter(t => t.dueDate === today);
+    if (currentFilter === 'pending') tasks = tasks.filter(t => !t.done);
+    if (currentFilter === 'done')    tasks = tasks.filter(t => t.done);
+
+    document.getElementById('tab-all').textContent = `All (${state.tasks.length})`;
+
+    const list = document.getElementById('tasks-list');
+    if (!tasks.length) {
+      list.innerHTML = '<p class="empty">No tasks here. Time to relax! 🎉</p>';
+      return;
+    }
+
+    list.innerHTML = tasks.map(t => {
+      const sub     = t.subjectId ? state.subjects.find(s => s.id == t.subjectId) : null;
+      const dateStr = t.dueDate ? `📅 ${formatDate(t.dueDate)}` : '';
+      return `
+      <div class="task-card">
+        <div class="task-check ${t.done ? 'done' : ''}" onclick="toggleTask(${t.id})">${t.done ? '✓' : ''}</div>
+        <div class="task-info">
+          <div class="task-name ${t.done ? 'done' : ''}">${t.name}</div>
+          <div class="task-meta">
+            ${dateStr ? `<span>${dateStr}</span>` : ''}
+            ${sub ? `<span class="tag">${sub.name}</span>` : ''}
+          </div>
+        </div>
+      </div>`;
+    }).join('');
+  }
+
+  function toggleTask(id) {
+    const tasks = state.tasks;
+    const t = tasks.find(t => t.id === id);
+    if (t) { t.done = !t.done; saveTasks(tasks); renderTasks(); }
+  }
+
+  function filterTasks(f, btn) {
+    currentFilter = f;
+    document.querySelectorAll('.tab-btn').forEach(b => b.classList.remove('active'));
+    btn.classList.add('active');
+    renderTasks();
+  }
+
+  function addTask() {
+    const name    = document.getElementById('task-name-input').value.trim();
+    const dueDate = document.getElementById('task-date-input').value;
+    const subId   = document.getElementById('task-subject-select').value;
+    if (!name) return showToast('Please enter a task name');
+    const tasks = state.tasks;
+    tasks.push({ id: Date.now(), name, dueDate, subjectId: subId, done: false });
+    saveTasks(tasks);
+    closeModal('task');
+    document.getElementById('task-name-input').value = '';
+    document.getElementById('task-date-input').value = '';
+    renderTasks();
+    showToast('Task added!');
+  }
+
+  function toggleDark() {
+    document.body.style.background = document.body.style.background === 'rgb(18,18,30)' ? '' : '#12121E';
+  }
+
+  // init
+  populateSubjectSelect('task-subject-select');
+  renderTasks();
+</script>
+</body>
+</html>
